@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Freight & Logistics Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f1f5f9;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        .card {
+            background: white;
+            border-radius: 1.25rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .input-field {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.75rem;
+            transition: all 0.2s;
+            outline: none;
+        }
+        .input-field:focus {
+            border-color: #2563eb;
+            ring: 2px;
+            ring-color: #bfdbfe;
+        }
+        input::-webkit-outer-spin-button,
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+    <div class="max-w-5xl mx-auto">
+        <header class="mb-10 text-center">
+            <h1 class="text-4xl font-extrabold text-slate-900 tracking-tight">Freight Rate Optimizer</h1>
+            <p class="text-slate-600 mt-2">Real-time cost analysis and rate per ton calculation</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Input Section -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="card p-8 border border-slate-200">
+                    <h2 class="text-xl font-bold mb-6 text-slate-800 flex items-center">
+                        <svg class="w-6 h-6 mr-2 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"></path></svg>
+                        Trip Data
+                    </h2>
+
+                    <div class="space-y-5">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Distance (km)</label>
+                                <input type="number" id="distance" placeholder="500" class="input-field" oninput="liveCalculate()">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Mileage (km/L)</label>
+                                <input type="number" id="mileage" step="0.1" placeholder="4.5" class="input-field" oninput="liveCalculate()">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Toll Charges (₹)</label>
+                            <input type="number" id="tolls" placeholder="2500" class="input-field" oninput="liveCalculate()">
+                        </div>
+
+                        <div class="pt-2">
+                            <hr class="border-slate-100 mb-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Load Weight (Tons)</label>
+                                    <input type="number" id="tonnage" placeholder="20" class="input-field" oninput="liveCalculate()">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Desired Profit (₹)</label>
+                                    <input type="number" id="targetEarnings" placeholder="15000" class="input-field" oninput="liveCalculate()">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 p-4 bg-blue-50 rounded-xl border border-blue-100">
+                            <div class="flex justify-between items-center mb-2">
+                                <span class="text-sm font-semibold text-blue-700 uppercase tracking-wide">Diesel Rate (₹/L)</span>
+                                <button onclick="toggleDieselEdit()" class="text-xs text-blue-600 hover:text-blue-800 font-medium underline">Edit</button>
+                            </div>
+                            <div id="dieselDisplay" class="font-black text-blue-900 text-lg">₹ 89.07</div>
+                            <input type="number" id="dieselRate" step="0.01" value="89.07" class="input-field hidden mt-2" oninput="updateDieselRate()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div class="lg:col-span-7 space-y-6">
+                <div class="card p-8 border border-slate-200 h-full flex flex-col">
+                    <h2 class="text-xl font-bold mb-8 text-slate-800 flex items-center">
+                        <svg class="w-6 h-6 mr-2 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                        Financial Breakdown
+                    </h2>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div class="p-5 bg-slate-50 rounded-2xl border border-slate-100 relative overflow-hidden">
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Fuel Consumed</p>
+                            <p id="fuelUsed" class="text-2xl font-black text-slate-800">0.00 L</p>
+                            <div class="mt-2 text-red-600 font-bold" id="fuelCostDisplay">₹ 0</div>
+                            <div class="absolute top-0 right-0 p-2 opacity-10">
+                                <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 24 24"><path d="M19 18H5V6H19V18ZM17 8H7V16H17V8Z"></path></svg>
+                            </div>
+                        </div>
+
+                        <div class="p-5 bg-slate-50 rounded-2xl border border-slate-100">
+                            <p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">Total Fixed Costs</p>
+                            <p id="totalExpenses" class="text-2xl font-black text-slate-800">₹ 0</p>
+                            <p class="text-[10px] text-slate-400 mt-1">(Fuel + Tolls)</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 flex-grow">
+                        <div class="p-6 rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/50">
+                            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                <div>
+                                    <h3 class="text-blue-900 font-bold text-lg">Recommended Rate per Ton</h3>
+                                    <p class="text-sm text-blue-600">Charge this amount to meet your profit goal</p>
+                                </div>
+                                <div class="text-right">
+                                    <span id="rateResult" class="text-4xl font-black text-blue-700">₹ 0.00</span>
+                                    <span class="block text-xs font-bold text-blue-400">PER TON</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-10 pt-8 border-t border-slate-100">
+                        <div class="bg-slate-900 rounded-3xl p-8 text-white shadow-2xl transform hover:scale-[1.02] transition-transform">
+                            <div class="flex justify-between items-end">
+                                <div>
+                                    <p class="text-blue-400 font-bold uppercase tracking-widest text-xs mb-2">Total Freight Quote</p>
+                                    <p id="finalQuote" class="text-5xl font-black">₹ 0</p>
+                                </div>
+                                <div class="text-right pb-1">
+                                    <p class="text-slate-400 text-xs italic">Incl. all costs & profit</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="statusTip" class="mt-8 text-center text-slate-400 text-sm">
+            Enter Distance and Mileage to begin calculation.
+        </div>
+    </div>
+
+    <script>
+        let currentDieselRate = 89.07;
+
+        function toggleDieselEdit() {
+            const display = document.getElementById('dieselDisplay');
+            const input = document.getElementById('dieselRate');
+            
+            if (display.classList.contains('hidden')) {
+                display.classList.remove('hidden');
+                input.classList.add('hidden');
+            } else {
+                display.classList.add('hidden');
+                input.classList.remove('hidden');
+                input.focus();
+            }
+        }
+
+        function updateDieselRate() {
+            const newRate = parseFloat(document.getElementById('dieselRate').value) || 89.07;
+            currentDieselRate = newRate;
+            document.getElementById('dieselDisplay').innerText = '₹ ' + newRate.toFixed(2);
+            liveCalculate();
+        }
+
+        function liveCalculate() {
+            // Inputs
+            const distance = parseFloat(document.getElementById('distance').value) || 0;
+            const mileage = parseFloat(document.getElementById('mileage').value) || 0;
+            const tolls = parseFloat(document.getElementById('tolls').value) || 0;
+            const tonnage = parseFloat(document.getElementById('tonnage').value) || 0;
+            const targetEarnings = parseFloat(document.getElementById('targetEarnings').value) || 0;
+
+            // 1. Diesel Calculations
+            let fuelUsed = 0;
+            let fuelCost = 0;
+            
+            if (distance > 0 && mileage > 0) {
+                fuelUsed = distance / mileage;
+                fuelCost = fuelUsed * currentDieselRate;
+            }
+
+            // 2. Expense Calculation
+            const totalExpenses = fuelCost + tolls;
+            
+            // 3. Revenue Requirement
+            const totalRequiredRevenue = totalExpenses + targetEarnings;
+
+            // 4. Rate Per Ton Calculation
+            let ratePerTon = 0;
+            if (tonnage > 0) {
+                ratePerTon = totalRequiredRevenue / tonnage;
+            }
+
+            // Update UI
+            document.getElementById('fuelUsed').innerText = fuelUsed.toFixed(2) + ' L';
+            document.getElementById('fuelCostDisplay').innerText = '₹ ' + Math.round(fuelCost).toLocaleString('en-IN');
+            document.getElementById('totalExpenses').innerText = '₹ ' + Math.round(totalExpenses).toLocaleString('en-IN');
+            document.getElementById('rateResult').innerText = '₹ ' + ratePerTon.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            document.getElementById('finalQuote').innerText = '₹ ' + Math.round(totalRequiredRevenue).toLocaleString('en-IN');
+
+            // Status indicator
+            const statusTip = document.getElementById('statusTip');
+            if (distance > 0 && mileage > 0 && tonnage > 0) {
+                statusTip.innerHTML = '<span class="text-green-500 font-medium">✓ Calculation is up to date</span>';
+            } else {
+                statusTip.innerText = "Please fill in Distance, Mileage, and Tonnage for full results.";
+            }
+        }
+
+        // Initialize empty state
+        window.onload = liveCalculate;
+    </script>
+</body>
+</html>
